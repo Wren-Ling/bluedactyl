@@ -96,28 +96,55 @@
                     full.text(code.data('full')).removeClass('hidden');
                     masked.addClass('hidden');
                     $(this).find('.icon-eye, .icon-eye-off').toggleClass('hidden');
-                    $(this).attr('title', '{{ trans('admin/api.hide') }}');
+                    $(this).attr('title', @json(__('admin/api.hide')));
                 } else {
                     full.addClass('hidden');
                     masked.removeClass('hidden');
                     $(this).find('.icon-eye, .icon-eye-off').toggleClass('hidden');
-                    $(this).attr('title', '{{ trans('admin/api.show') }}');
+                    $(this).attr('title', @json(__('admin/api.show')));
                 }
             });
 
             $('.key-copy').on('click', function() {
                 var full = $(this).closest('td').find('.key-display').data('full');
-                navigator.clipboard.writeText(full).then(function() {
-                    alert('{{ trans('admin/api.api_key_copied') }}');
-                }).catch(function() {
-                    alert('{{ trans('admin/api.api_key_copy_failed') }}');
-                });
+                var copied = function() {
+                    alert(@json(__('admin/api.api_key_copied')));
+                };
+                var failed = function() {
+                    alert(@json(__('admin/api.api_key_copy_failed')));
+                };
+
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(full).then(copied).catch(failed);
+                    return;
+                }
+
+                var textarea = document.createElement('textarea');
+                textarea.value = full;
+                textarea.setAttribute('readonly', '');
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+
+                try {
+                    if (document.execCommand('copy')) {
+                        copied();
+                    } else {
+                        failed();
+                    }
+                } catch (error) {
+                    console.error(error);
+                    failed();
+                } finally {
+                    document.body.removeChild(textarea);
+                }
             });
 
             $('[data-action="revoke-key"]').click(function (event) {
                 var self = $(this);
                 event.preventDefault();
-                if (confirm('{{ trans('admin/api.revoke_confirm') }}')) {
+                if (confirm(@json(__('admin/api.revoke_confirm')))) {
                     $.ajax({
                         method: 'DELETE',
                         url: '/admin/api/revoke/' + self.data('attr'),
@@ -125,11 +152,11 @@
                             'X-CSRF-TOKEN': '{{ csrf_token() }}'
                         }
                     }).done(function () {
-                        alert('{{ trans('admin/api.api_key_revoked') }}');
+                        alert(@json(__('admin/api.api_key_revoked')));
                         self.parent().parent().slideUp();
                     }).fail(function (jqXHR) {
                         console.error(jqXHR);
-                        alert('{{ trans('admin/api.revoke_error') }}');
+                        alert(@json(__('admin/api.revoke_error')));
                     });
                 }
             });
